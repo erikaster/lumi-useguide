@@ -8,8 +8,9 @@
 [kf-env]: https://kf.apps.lumi-k.eu/
 [mlops-tutorial]: https://github.com/CSCfi/kubeflow-instructions-notebooks
 [kf-trainer]: https://www.kubeflow.org/docs/components/trainer/
+[robot-account]: https://docs.csc.fi/accounts/how-to-create-new-user-account/index.html#getting-a-machine-to-machine-robot-account
 
-## WHAT??
+## Overview
 
 LUMI AI Factory MLOps environment brings together tools and services for developing, training and deploying ML models. The environment provides a common platform for managing ML workflows throughout the development lifecycle, all in one user interface.
 
@@ -23,7 +24,7 @@ This allows users to take advantage of LUMI's HPC resources and project storage 
 
 The environment is built on **[LUMI-K][lumi-k-docs]**, providing the Kubernetes-based foundation for the platform.
 
-## FOR WHOM??
+## Who is it for
 
 The MLOps environment is for users who want to build and automate ML workflows and focus on their models rather than managing the infrastructure around them.
 
@@ -33,22 +34,22 @@ Whether you are building your first automated pipeline or running complex, resou
 
     With Kubeflow and the `remote` runtime, you can access LUMI's HPC resources directly through the Kubeflow UI.
 
-    You can submit and run jobs on LUMI without logging in to LUMI or managing Slurm, FirecREST, or the underlying infrastructure yourself.
+    You can submit and run jobs on LUMI without logging in to LUMI or using FirecREST yourself. You provide the Slurm script, and the `remote` runtime transfers the files, submits the job and monitors it.
 
-## HOW??
+## Getting started
 
 Getting started with the MLOps environment only requires a few steps.
 
-1. **Make sure** you have an active LUMI project with access to LUMI, LUMI-K, and LUMI-O.
-2. **Log in** to CSC´s [Kubeflow][kf-env] and create a project for your work.
-3. **Set up** your environment by following the instructions in the [MLOps tutorial][mlops-tutorial].
+1. **Make sure** you have an active LUMI project with access to LUMI, LUMI-K, and LUMI-O. We strongly recommend a [robot account][robot-account] for the project: without one, every user needs a personal FirecREST token that expires every 24 hours.
+2. **Log in** to CSC's [Kubeflow][kf-env] and create a project for your work.
+3. **Set up** your workspace and credentials by following the instructions in the [MLOps tutorial][mlops-tutorial].
 4. **Start working** using Kubeflow and the available MLOps tools.
 
 Once the setup is finished, you can create and run your machine learning workloads through Kubeflow and use LUMI's HPC resources with the remote runtime.
 
-**That's it.** You do not need to log in to LUMI separately or configure Slurm or FirecREST yourself.
+**That's it.** You do not need to log in to LUMI separately or use FirecREST yourself. You write the Slurm script that sets the LUMI resources, and the `remote` runtime submits the job and monitors it.
 
-### Using the custom Trainer runtime `remote`
+## Running jobs on LUMI with the `remote` runtime
 
 !!! note "Using the environment effectively"
 
@@ -58,23 +59,23 @@ Once the setup is finished, you can create and run your machine learning workloa
 
 The remote runtime is used in the same way as other [Kubeflow Trainer][kf-trainer] runtimes. The main difference is that the remote runtime executes the job on LUMI instead of in the Kubeflow cluster.
 
-The resource settings (`num_nodes`,`resources_per_node`) can be kept at the minimum values shown in the example below.
+`num_nodes` and `resources_per_node` set the resources of the small pod in Kubeflow that submits and monitors the job, not the resources on LUMI. Keep them at the minimum values shown in the example below. The LUMI resources are set in the Slurm script.
 
-The remote runtime supports two ways of providing the files needed to run a job:
+The job is configured with annotations:
 
-1. Slurm script from LUMI-O, training code as a Python function
+| Annotation | Description |
+|---|---|
+| `remote.trainer.kubeflow.org/slurm-uri` | S3 URI of the Slurm script in LUMI-O (required) |
+| `remote.trainer.kubeflow.org/script-uri` | S3 URI of the training script in LUMI-O (optional) |
+| `remote.trainer.kubeflow.org/credentials` | The credential Secret the job runs with on LUMI: the project's robot account `lumi-robot` (recommended) or your own Secret `lumi-<you>` (required) |
+| `remote.trainer.kubeflow.org/user` | Your Kubeflow username, which names your folder on LUMI (required with `lumi-robot`) |
 
-    - The Slurm script is provided as an S3 URI using the slurm-uri annotation
-    - The training code is provided as the func argument to CustomTrainer.
-
-2. Both scripts from LUMI-O
-
-    - Both the Slurm script and the training script are provided as S3 URIs using the slurm-uri and script-uri annotations
-    - In this case, the func argument is required by the CustomTrainer API but is ignored by the remote runtime.
+The training code comes either from LUMI-O with `script-uri`, or as a Python function given as the `func` argument to `CustomTrainer`. With `script-uri`, the `func` argument is still required by the `CustomTrainer` API, but the `remote` runtime ignores it. If a required annotation is missing, `train()` fails right away with the reason.
 
 For example, when both scripts are stored in LUMI-O:
 ```python
 from kubeflow.trainer import TrainerClient, CustomTrainer
+from kubeflow.trainer.options import Annotations
 
 client = TrainerClient()
 
@@ -96,7 +97,11 @@ job_id = client.train(
             "remote.trainer.kubeflow.org/slurm-uri":
                 f"s3://{training_bucket}/slurm_script.sh",
             "remote.trainer.kubeflow.org/script-uri":
-                f"s3://{training_bucket}/training_script.py"
+                f"s3://{training_bucket}/training_script.py",
+            # The project's robot account (recommended), or your own Secret lumi-<you>
+            "remote.trainer.kubeflow.org/credentials": "lumi-robot",
+            # Required with lumi-robot: names your folder on LUMI
+            "remote.trainer.kubeflow.org/user": "<your-kubeflow-username>"
         })
     ],
 )
@@ -109,11 +114,21 @@ client.wait_for_job_status(job_id)
 print(f"Training job completed successfully: {job_id}")
 ```
 
-The `remote` runtime handles transferring the files to LUMI, submitting the Slurm job, and monitoring its execution.
+In the [MLOps tutorial][mlops-tutorial], `credentials.user()` fills in your Kubeflow username.
 
-You can check the pod logs after job is completed:
+The `remote` runtime handles transferring the files to LUMI, submitting the Slurm job, and monitoring its execution. The job's files go to `<remote path>/kf_output/<user>/<date>/<job>/` on LUMI, where `<remote path>` is the folder set in the credential Secret.
+
+The Slurm script sets the LUMI resources and runs the training script. In the script:
+
+- Run `source .env` to get the LUMI-O and MLflow variables.
+- Write the output to `firecrest-%j.out` and `firecrest-%j.err` (`#SBATCH --output` and `#SBATCH --error`), so that the `remote` runtime finds it.
+- Run the training script by its file name: the name from `script-uri`, or `script.py` for a Python function.
+
+You can check the pod logs after the job is completed:
 ```python
 print("\n".join(TrainerClient().get_job_logs(name=job_id, step="node-0")))
 ```
+
+The pod log shows what the `remote` runtime did and, if the job completed, the job's output. If the job fails on LUMI, the error messages are in the Slurm output files. The [MLOps tutorial][mlops-tutorial] shows how to fetch them without logging in to LUMI.
 
 For a complete example, see the [MLOps tutorial][mlops-tutorial].
