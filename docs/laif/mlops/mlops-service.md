@@ -1,4 +1,4 @@
-# Machine Learning Operations Environment
+# MLOps Service
 
 [lumi-k-docs]: https://docs.lumi-supercomputer.eu/runjobs/lumi-k/getting-started/lumi_k_what_is/
 [kubeflow-docs]: https://www.kubeflow.org/docs/
@@ -12,52 +12,64 @@
 
 ## Overview
 
-LUMI AI Factory MLOps environment brings together tools and services for developing, training and deploying ML models. The environment provides a common platform for managing ML workflows throughout the development lifecycle, all in one user interface.
+The LUMI AI Factory MLOps service brings together tools for developing, training and deploying ML models. It lets you manage ML workflows throughout the development lifecycle, all in one user interface.
 
-One of the main tools in the environment is **[Kubeflow][kubeflow-docs]**, which provides a platform for running and orchestrating machine learning workloads on Kubernetes. **[MLflow][mlflow-docs]** is used for tracking experiments, managing models, and monitoring the results of training runs.
+One of the main tools in the service is **[Kubeflow][kubeflow-docs]**, which runs and orchestrates machine learning workloads on Kubernetes. **[MLflow][mlflow-docs]** is used for tracking experiments, managing models, and monitoring the results of training runs.
 
-At the heart of the environment is access to LUMI. Our custom Kubeflow Trainer `remote` runtime makes it possible to run jobs on LUMI directly from Kubeflow. The runtime uses **[FirecREST][firecrest-docs]** behind the scenes to transfer files, submit jobs, and monitor their execution on LUMI.
+At the heart of the service is access to LUMI. Our custom Kubeflow Trainer `remote` runtime makes it possible to run jobs on LUMI directly from Kubeflow. The runtime uses **[FirecREST][firecrest-docs]** behind the scenes to transfer files, submit jobs, and monitor their execution on LUMI.
 
-**[LUMI-O][lumi-o-docs]** provides object storage for project-related data and artifacts. It can be used to store datasets, trained models, scripts, and other files needed throughout the machine learning lifecycle, making them accessible to workloads running in the environment.
+**[LUMI-O][lumi-o-docs]** provides object storage for project-related data and artifacts. It can be used to store datasets, trained models, scripts, and other files needed throughout the machine learning lifecycle, making them accessible to workloads running in the service.
 
 This allows users to take advantage of LUMI's HPC resources and project storage through the familiar Kubeflow workflow, without having to interact with FirecREST or manually manage jobs on LUMI.
 
-The environment is built on **[LUMI-K][lumi-k-docs]**, providing the Kubernetes-based foundation for the platform.
+The service runs on **[LUMI-K][lumi-k-docs]**, the Kubernetes platform of LUMI.
+
+## Terms
+
+| Term | Meaning |
+|---|---|
+| **MLOps service** | Kubeflow, MLflow, KServe and the `remote` runtime, set up to work together with LUMI and LUMI-O |
+| **LUMI-K** | The Kubernetes platform of LUMI that the MLOps service runs on |
+| **Kubeflow project** | Your project in Kubeflow (`kf-...`), with its own MLflow |
+| **LUMI project** | Your LUMI computing project (`project_<number>`); LUMI jobs use its billing units |
+| **Workspace** | Your JupyterLab in Kubeflow |
+| **`remote` runtime** | Our Kubeflow Trainer runtime that runs training jobs on LUMI: it submits them to Slurm via FirecREST |
+| **Credential Secret** | The FirecREST and LUMI-O keys a LUMI job runs with: the robot account's `lumi-robot` or your own `lumi-<you>` |
 
 ## Who is it for
 
-The MLOps environment is for users who want to build and automate ML workflows and focus on their models rather than managing the infrastructure around them.
+The MLOps service is for users who want to build and automate ML workflows and focus on their models rather than managing the infrastructure around them.
 
-Whether you are building your first automated pipeline or running complex, resource-intensive workloads, the environment provides tools to simplify and automate the work around your models.
+Whether you are building your first automated pipeline or running complex, resource-intensive workloads, the service provides tools to simplify and automate the work around your models.
 
 !!! success "No HPC expertise required"
 
-    With Kubeflow and the `remote` runtime, you can access LUMI's HPC resources directly through the Kubeflow UI.
+    With Kubeflow and the `remote` runtime, you can access LUMI's HPC resources directly through the Kubeflow Dashboard.
 
     You can submit and run jobs on LUMI without logging in to LUMI or using FirecREST yourself. You provide the Slurm script, and the `remote` runtime transfers the files, submits the job and monitors it.
 
 ## Getting started
 
-Getting started with the MLOps environment only requires a few steps.
+Getting started with the MLOps service only requires a few steps.
 
-1. **Make sure** you have an active LUMI project with access to LUMI, LUMI-K, and LUMI-O. We strongly recommend a [robot account][robot-account] for the project: without one, every user needs a personal FirecREST token that expires every 24 hours.
-2. **Log in** to CSC's [Kubeflow][kf-env] and create a project for your work.
+1. **Make sure** you have an active LUMI project with access to LUMI, LUMI-K, and LUMI-O. We strongly recommend a [robot account][robot-account] for the LUMI project: without one, every user needs a personal FirecREST token that expires every 24 hours.
+2. **Log in** to CSC's [Kubeflow][kf-env] and create a Kubeflow project for your work.
 3. **Set up** your workspace and credentials by following the instructions in the [MLOps tutorial][mlops-tutorial].
 4. **Start working** using Kubeflow and the available MLOps tools.
 
-Once the setup is finished, you can create and run your machine learning workloads through Kubeflow and use LUMI's HPC resources with the remote runtime.
+Once the setup is finished, you can create and run your machine learning workloads through Kubeflow and use LUMI's HPC resources with the `remote` runtime.
 
 **That's it.** You do not need to log in to LUMI separately or use FirecREST yourself. You write the Slurm script that sets the LUMI resources, and the `remote` runtime submits the job and monitors it.
 
 ## Running jobs on LUMI with the `remote` runtime
 
-!!! note "Using the environment effectively"
+!!! note "Using the service effectively"
 
     The `remote` runtime, LUMI-O, and MLflow are designed to work together as part of your machine learning workflow. LUMI-O provides project storage for data and other artifacts, while MLflow tracks experiments and manages models, with its artifacts stored in LUMI-O.
 
     If you are not familiar with using LUMI-O or MLflow in your training scripts and Kubeflow pipelines, the [MLOps tutorial][mlops-tutorial] provides short, practical examples showing how these components can be integrated into your own work.
 
-The remote runtime is used in the same way as other [Kubeflow Trainer][kf-trainer] runtimes. The main difference is that the remote runtime executes the job on LUMI instead of in the Kubeflow cluster.
+The `remote` runtime is used in the same way as other [Kubeflow Trainer][kf-trainer] runtimes. The main difference is that the `remote` runtime executes the job on LUMI instead of in the Kubeflow cluster.
 
 `num_nodes` and `resources_per_node` set the resources of the small pod in Kubeflow that submits and monitors the job, not the resources on LUMI. Keep them at the minimum values shown in the example below. The LUMI resources are set in the Slurm script.
 
@@ -67,7 +79,7 @@ The job is configured with annotations:
 |---|---|
 | `remote.trainer.kubeflow.org/slurm-uri` | S3 URI of the Slurm script in LUMI-O (required) |
 | `remote.trainer.kubeflow.org/script-uri` | S3 URI of the training script in LUMI-O (optional) |
-| `remote.trainer.kubeflow.org/credentials` | The credential Secret the job runs with on LUMI: the project's robot account `lumi-robot` (recommended) or your own Secret `lumi-<you>` (required) |
+| `remote.trainer.kubeflow.org/credentials` | The credential Secret the job runs with on LUMI: the robot account `lumi-robot` (recommended) or your own Secret `lumi-<you>` (required) |
 | `remote.trainer.kubeflow.org/user` | Your Kubeflow username, which names your folder on LUMI (required with `lumi-robot`) |
 
 The training code comes either from LUMI-O with `script-uri`, or as a Python function given as the `func` argument to `CustomTrainer`. With `script-uri`, the `func` argument is still required by the `CustomTrainer` API, but the `remote` runtime ignores it. If a required annotation is missing, `train()` fails right away with the reason.
@@ -98,7 +110,7 @@ job_id = client.train(
                 f"s3://{training_bucket}/slurm_script.sh",
             "remote.trainer.kubeflow.org/script-uri":
                 f"s3://{training_bucket}/training_script.py",
-            # The project's robot account (recommended), or your own Secret lumi-<you>
+            # The robot account (recommended), or your own Secret lumi-<you>
             "remote.trainer.kubeflow.org/credentials": "lumi-robot",
             # Required with lumi-robot: names your folder on LUMI
             "remote.trainer.kubeflow.org/user": "<your-kubeflow-username>"
